@@ -19,6 +19,7 @@ src/
     supabase-browser.ts
     types.ts
 supabase/schema.sql
+plugin/StreamPollMC/
 .env.example
 ```
 
@@ -49,10 +50,46 @@ Duración admitida: 5 a 3600 segundos. Iniciar encuesta cierra atómicamente una
 
 `GET /api/poll/status` devuelve `poll`, `chaos` e `history` (hasta cinco eventos completados). Cuando el tiempo ha expirado, resuelve y persiste el ganador antes de responder. En empate elige una opción al azar y marca `tie_break: true`.
 
+`GET /api/poll/status?pollId=<uuid>` consulta el estado de una encuesta concreta, incluso si ya terminó. `POST /api/poll/stop` (Bearer `API_SECRET_KEY`) recibe `{ "pollId": "<uuid>" }` y cierra una votación activa.
+
 La ruta `/overlay` es el overlay transparente para OBS. Usa como fuente de navegador la URL del despliegue más `/overlay`.
+
+## Plugin de Minecraft StreamPollMC
+
+El proyecto Java está en `plugin/StreamPollMC`. Está preparado para Paper/servidores compatibles con la API de Paper 1.21.11 y Java 21.
+
+1. Instala Maven y compila desde la raíz:
+
+   ```powershell
+   cd plugin\StreamPollMC
+   mvn clean package
+   ```
+
+2. Copia `plugin\StreamPollMC\target\StreamPollMC-1.0.0.jar` a la carpeta `plugins` del servidor y reinícialo.
+3. En `plugins/StreamPollMC/config.yml`, configura `api.api-key` con el mismo valor de `API_SECRET_KEY` de Vercel. No subas ese archivo del servidor a GitHub.
+4. Añade o edita opciones dentro de `options`. Cada una define `title`, `description`, `category` (`CHAOS`, `BUFF`, `TROLL`, `MOB`), `difficulty`, `outcome` (`HELP` o `PUNISHMENT`) y una lista `commands`.
+
+Comandos de administración (permiso `streampoll.admin`, por defecto operadores):
+
+- `/start [jugador]`: sortea dos opciones; si no se da jugador, usa quien ejecutó el comando.
+- `/start category:BUFF [jugador]`: sortea dentro de una categoría. También acepta `/start category BUFF [jugador]`.
+- `/start <id_opcion_A> <id_opcion_B> [jugador]`: fuerza un duelo concreto.
+- `/streampoll reload`: recarga opciones y ajustes.
+- `/streampoll start`: activa las encuestas automáticas; inicia una ahora y luego intenta otra cada dos minutos (ajustable en `auto-poll.interval-minutes`).
+- `/streampoll stop`: desactiva el ciclo automático, detiene la encuesta web activa y quita el BossBar.
+
+Desde consola, especifica un jugador conectado, por ejemplo `/start Steve`. El BossBar muestra votos y tiempo; al completarse, el plugin presenta el resultado y ejecuta los comandos configurados en el hilo principal. La opción de categoría `BUFF` usa el sonido de ayuda y las demás categorías usan el sonido de castigo. Si la encuesta se marca `double_event`, aplica los comandos de ambas opciones.
+
+Al activar el modo automático se eligen al azar dos opciones distintas y un jugador conectado. Si no hay jugadores o ya existe una encuesta, ese ciclo se omite. Puedes activarlo al iniciar el servidor con `auto-poll.enabled-on-startup: true`.
+
+Las acciones integradas `streampoll:shuffle_inventory` y `streampoll:drop_main_hand` no requieren comandos externos. El objeto soltado tiene cinco segundos de retraso para que no se recoja instantáneamente; se ajusta con `effects.drop-pickup-delay-seconds`. Los comandos de consola admiten `%player%`, `%world%`, `%x%`, `%y%` y `%z%`.
+
+Si ya tenías el plugin instalado, el servidor conserva su `plugins/StreamPollMC/config.yml`: actualiza allí `options.glowing_warden` con la versión del archivo nuevo para que aparezca bajo tierra.
+
+El plugin usa peticiones HTTP asíncronas y consulta el estado por UUID para no ejecutar el resultado de otra encuesta. La URL pública y la clave deben configurarse en el `config.yml` generado en el servidor.
 
 ## Notas de seguridad y operación
 
 - Los endpoints de voto son públicos intencionalmente; si se necesita resistencia a abuso, se recomienda añadir autenticación o rate limiting en el borde.
-- El plugin debe consultar `GET /api/poll/status` con el UUID de la encuesta para confirmar el resultado a ejecutar. El estado completado persiste aunque se inicie una encuesta posterior.
+- El plugin usa `GET /api/poll/status?pollId=<uuid>` para confirmar el resultado de su propia encuesta. El estado completado persiste aunque se inicie una encuesta posterior.
 - Cada encuesta completada incrementa el medidor en 10 puntos, hasta 100.

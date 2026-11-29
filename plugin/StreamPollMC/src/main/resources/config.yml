@@ -1,0 +1,245 @@
+api:
+  base-url: "https://minecraft-encuesta.vercel.app"
+  website-url: "https://minecraft-encuesta.vercel.app/"
+  api-key: "REEMPLAZA_CON_API_SECRET_KEY"
+
+poll:
+  duration-seconds: 45
+  status-poll-interval-seconds: 2
+
+auto-poll:
+  enabled-on-startup: false
+  interval-minutes: 2
+
+effects:
+  drop-pickup-delay-seconds: 5
+
+messages:
+  prefix: "<gradient:#7dd3fc:#a7f3d0><bold>STREAM POLL</bold></gradient> <dark_gray>»</dark_gray> "
+
+options:
+  charged_creepers:
+    title: "Creepers eléctricos"
+    description: "Tres creepers cargados aparecen sobre el jugador."
+    category: CHAOS
+    difficulty: "Peligro extremo"
+    outcome: PUNISHMENT
+    commands:
+      - 'execute at %player% run summon minecraft:creeper ~ ~ ~ {powered:1b}'
+      - 'execute at %player% run summon minecraft:creeper ~1 ~ ~ {powered:1b}'
+      - 'execute at %player% run summon minecraft:creeper ~-1 ~ ~ {powered:1b}'
+
+  glowing_warden:
+    title: "Warden enterrado"
+    description: "Un Warden aparece bajo tierra junto al jugador y emerge para atacarlo."
+    category: MOB
+    difficulty: "Peligro extremo"
+    outcome: PUNISHMENT
+    commands:
+      - 'execute at %player% run summon minecraft:warden ~ ~-2 ~ {active_effects:[{id:"minecraft:glowing",amplifier:0,duration:300}]}'
+
+  levitation:
+    title: "Levitación"
+    description: "El jugador levita durante cinco segundos."
+    category: TROLL
+    difficulty: "Caos leve"
+    outcome: PUNISHMENT
+    commands:
+      - 'effect give %player% minecraft:levitation 5 1 true'
+
+  speed_boost:
+    title: "Velocidad extrema"
+    description: "Velocidad IV durante veinte segundos."
+    category: BUFF
+    difficulty: "Ayuda"
+    outcome: HELP
+    commands:
+      - 'effect give %player% minecraft:speed 20 3 true'
+
+  falling_anvil:
+    title: "Yunque sorpresa"
+    description: "Un yunque cae cerca del jugador."
+    category: TROLL
+    difficulty: "Peligro moderado"
+    outcome: PUNISHMENT
+    commands:
+      - 'execute at %player% run summon minecraft:falling_block ~ ~4 ~ {BlockState:{Name:"minecraft:anvil"},Time:1,DropItem:0b}'
+
+  totem_gift:
+    title: "Totem de la inmortalidad"
+    description: "El jugador recibe un tótem."
+    category: BUFF
+    difficulty: "Ayuda"
+    outcome: HELP
+    commands:
+      - 'give %player% minecraft:totem_of_undying 1'
+
+  golden_apples:
+    title: "Manzanas doradas"
+    description: "El jugador recibe tres manzanas doradas encantadas."
+    category: BUFF
+    difficulty: "Ayuda"
+    outcome: HELP
+    commands:
+      - 'give %player% minecraft:enchanted_golden_apple 3'
+
+  inventory_shuffle:
+    title: "Inventario revuelto"
+    description: "Los espacios del inventario cambian de lugar."
+    category: TROLL
+    difficulty: "Caos leve"
+    outcome: PUNISHMENT
+    commands:
+      - "streampoll:shuffle_inventory"
+
+  drop_main_hand:
+    title: "Suelta lo que tienes"
+    description: "El jugador suelta el objeto y no puede recogerlo durante cinco segundos."
+    category: TROLL
+    difficulty: "Peligro moderado"
+    outcome: PUNISHMENT
+    commands:
+      - "streampoll:drop_main_hand"
+
+  instant_heal:
+    title: "Curación instantánea"
+    description: "El jugador recupera salud y hambre."
+    category: BUFF
+    difficulty: "Ayuda"
+    outcome: HELP
+    commands:
+      - 'effect give %player% minecraft:instant_health 1 1 true'
+      - 'effect give %player% minecraft:saturation 1 1 true'
+
+  blindness:
+    title: "Noche cerrada"
+    description: "Ceguera durante ocho segundos."
+    category: CHAOS
+    difficulty: "Caos leve"
+    outcome: PUNISHMENT
+    commands:
+      - 'effect give %player% minecraft:blindness 8 0 true'
+
+  diamond_gift:
+    title: "Regalo de diamantes"
+    description: "El jugador recibe cinco diamantes."
+    category: BUFF
+    difficulty: "Ayuda"
+    outcome: HELP
+    commands:
+      - 'give %player% minecraft:diamond 5'
+
+  zombie_ambush:
+    title: "Emboscada zombi"
+    description: "Tres zombis aparecen junto al jugador."
+    category: MOB
+    difficulty: "Peligro moderado"
+    outcome: PUNISHMENT
+    commands:
+      - 'execute at %player% run summon minecraft:zombie ~2 ~ ~'
+      - 'execute at %player% run summon minecraft:zombie ~-2 ~ ~'
+      - 'execute at %player% run summon minecraft:zombie ~ ~ ~2'
+
+  resistance:
+    title: "Resistencia"
+    description: "Resistencia II durante treinta segundos."
+    category: BUFF
+    difficulty: "Ayuda"
+    outcome: HELP
+    commands:
+      - 'effect give %player% minecraft:resistance 30 1 true'
+
+  slowness:
+    title: "Pies de plomo"
+    description: "Lentitud durante quince segundos."
+    category: TROLL
+    difficulty: "Caos leve"
+    outcome: PUNISHMENT
+    commands:
+      - 'effect give %player% minecraft:slowness 15 2 true'
+
+  chicken_rain:
+    title: "Lluvia de gallinas"
+    description: "Gallinas caen alrededor del jugador."
+    category: MOB
+    difficulty: "Caos leve"
+    outcome: PUNISHMENT
+    commands:
+      - 'execute at %player% run summon minecraft:chicken ~ ~8 ~'
+      - 'execute at %player% run summon minecraft:chicken ~2 ~8 ~'
+      - 'execute at %player% run summon minecraft:chicken ~-2 ~8 ~'
+
+  fire_resistance:
+    title: "Piel de magma"
+    description: "Resistencia al fuego durante treinta segundos."
+    category: BUFF
+    difficulty: "Ayuda"
+    outcome: HELP
+    commands:
+      - 'effect give %player% minecraft:fire_resistance 30 0 true'
+
+  slow_falling:
+    title: "Caída de pluma"
+    description: "Caída lenta durante veinte segundos."
+    category: BUFF
+    difficulty: "Ayuda"
+    outcome: HELP
+    commands:
+      - 'effect give %player% minecraft:slow_falling 20 0 true'
+
+  golden_carrots:
+    title: "Ración dorada"
+    description: "El jugador recibe ocho zanahorias doradas."
+    category: BUFF
+    difficulty: "Ayuda"
+    outcome: HELP
+    commands:
+      - 'give %player% minecraft:golden_carrot 8'
+
+  bow_gift:
+    title: "Arco y flechas"
+    description: "El jugador recibe un arco y doce flechas."
+    category: BUFF
+    difficulty: "Ayuda"
+    outcome: HELP
+    commands:
+      - 'give %player% minecraft:bow 1'
+      - 'give %player% minecraft:arrow 12'
+
+  hunger:
+    title: "Hambre repentina"
+    description: "Hambre durante quince segundos."
+    category: TROLL
+    difficulty: "Caos leve"
+    outcome: PUNISHMENT
+    commands:
+      - 'effect give %player% minecraft:hunger 15 2 true'
+
+  nausea:
+    title: "Mundo giratorio"
+    description: "Náusea durante diez segundos."
+    category: CHAOS
+    difficulty: "Caos leve"
+    outcome: PUNISHMENT
+    commands:
+      - 'effect give %player% minecraft:nausea 10 0 true'
+
+  mining_fatigue:
+    title: "Brazos de gelatina"
+    description: "Fatiga minera durante quince segundos."
+    category: TROLL
+    difficulty: "Peligro moderado"
+    outcome: PUNISHMENT
+    commands:
+      - 'effect give %player% minecraft:mining_fatigue 15 1 true'
+
+  silverfish_swarm:
+    title: "Plaga de lepismas"
+    description: "Tres lepismas aparecen junto al jugador."
+    category: MOB
+    difficulty: "Peligro moderado"
+    outcome: PUNISHMENT
+    commands:
+      - 'execute at %player% run summon minecraft:silverfish ~2 ~ ~'
+      - 'execute at %player% run summon minecraft:silverfish ~-2 ~ ~'
+      - 'execute at %player% run summon minecraft:silverfish ~ ~ ~2'

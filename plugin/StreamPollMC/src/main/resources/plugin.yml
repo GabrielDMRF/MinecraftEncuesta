@@ -1,0 +1,19 @@
+name: StreamPollMC
+version: ${project.version}
+main: com.farestine.streampoll.StreamPollPlugin
+api-version: '1.21'
+author: Farestine
+description: Live viewer polls for Minecraft streams.
+commands:
+  start:
+    description: Starts a random or forced viewer poll.
+    usage: /start [player|category:<category>] | /start <optionA> <optionB> [player]
+    permission: streampoll.admin
+  streampoll:
+    description: Starts automatic polls, stops polls, or reloads StreamPollMC.
+    usage: /streampoll <start|stop|reload>
+    permission: streampoll.admin
+permissions:
+  streampoll.admin:
+    description: Allows managing StreamPollMC polls.
+    default: op

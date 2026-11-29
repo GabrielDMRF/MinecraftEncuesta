@@ -5,11 +5,16 @@ import type { PollRow } from "@/lib/types";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: Request) {
   const supabaseAdmin = getSupabaseAdminClient();
   if (!supabaseAdmin) return NextResponse.json({ error: "Supabase no está configurado" }, { status: 500 });
-  const { data: active, error: activeError } = await supabaseAdmin
-    .from("polls").select("*").eq("status", "active").order("started_at", { ascending: false }).limit(1).maybeSingle();
+  const requestedPollId = new URL(request.url).searchParams.get("pollId");
+  if (requestedPollId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestedPollId)) {
+    return NextResponse.json({ error: "pollId inválido" }, { status: 400 });
+  }
+  const { data: active, error: activeError } = requestedPollId
+    ? await supabaseAdmin.from("polls").select("*").eq("id", requestedPollId).maybeSingle()
+    : await supabaseAdmin.from("polls").select("*").eq("status", "active").order("started_at", { ascending: false }).limit(1).maybeSingle();
   if (activeError) {
     console.error("Could not load active poll", activeError.message);
     return NextResponse.json({ error: "No se pudo cargar el estado" }, { status: 500 });
@@ -23,7 +28,7 @@ export async function GET() {
       return NextResponse.json({ error: "No se pudo resolver la encuesta" }, { status: 500 });
     }
     poll = data;
-  } else if (!active) {
+  } else if (!active && !requestedPollId) {
     const recentCutoff = new Date(Date.now() - 8000).toISOString();
     const { data: recent, error: recentError } = await supabaseAdmin
       .from("polls").select("*").eq("status", "completed").gt("completed_at", recentCutoff)

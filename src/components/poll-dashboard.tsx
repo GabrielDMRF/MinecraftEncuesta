@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { Activity, ArrowUpRight, Clock3, Crown, Flame, Radio, Sparkles, Swords, Users, Wifi } from "lucide-react";
+import { Activity, ArrowUpRight, Check, Clock3, Crown, Flame, Radio, Sparkles, Swords, Users, Vote, Wifi, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { EventRecord, PollStatusResponse } from "@/lib/types";
@@ -103,6 +103,7 @@ export default function PollDashboard() {
   const { poll, chaos, history, connected, refresh } = usePollStatus();
   const [now, setNow] = useState(0);
   const [voted, setVoted] = useState<string | null>(null);
+  const [pendingVote, setPendingVote] = useState<{ pollId: string; option: "A" | "B" } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const savedVote = useSavedVote(poll?.id ?? null);
@@ -113,8 +114,12 @@ export default function PollDashboard() {
   }, []);
 
   const remaining = poll && now ? Math.ceil((new Date(poll.ends_at).getTime() - now) / 1000) : 0;
+  const active = poll?.status === "active" && remaining > 0;
   const winnerPulse = poll?.status === "completed" && poll.tie_break;
   const hasVoted = Boolean(savedVote || voted);
+  const pendingChoice = pendingVote && poll && pendingVote.pollId === poll.id
+    ? pendingVote.option === "A" ? poll.option_a : poll.option_b
+    : null;
 
   const totalVotes = (poll?.votes_a ?? 0) + (poll?.votes_b ?? 0);
   const percentages = useMemo(() => {
@@ -138,13 +143,13 @@ export default function PollDashboard() {
       localStorage.setItem(`mc-vote-${poll.id}`, option);
       window.dispatchEvent(new Event("mc-vote-updated"));
       setVoted(option);
+      setPendingVote(null);
       await refresh();
     } catch (voteError) {
       setError(voteError instanceof Error ? voteError.message : "Error al votar");
     } finally { setBusy(false); }
   }
 
-  const active = poll?.status === "active" && remaining > 0;
   const winners = poll?.winner ? [poll.winner] : [];
 
   return (
@@ -216,15 +221,12 @@ export default function PollDashboard() {
                       const percentage = option === "A" ? percentages.a : percentages.b;
                       const isWinner = winners.includes(option);
                       return (
-                        <motion.button
+                        <motion.div
                           key={option}
-                          type="button"
-                          disabled={!active || hasVoted || busy}
-                          onClick={() => void castVote(option)}
                           initial={{ opacity: 0, x: index === 0 ? -24 : 24, y: 8 }}
                           animate={{ opacity: 1, x: 0, y: 0, scale: winnerPulse && isWinner ? [1, 1.025, 1] : 1 }}
                           transition={{ delay: .12 + index * .12, duration: winnerPulse && isWinner ? .8 : .55, repeat: winnerPulse && isWinner ? 2 : 0 }}
-                          className={`option-card group relative min-h-[218px] overflow-hidden rounded-2xl border p-5 text-left transition duration-300 sm:min-h-[282px] sm:p-6 ${isWinner ? "border-emerald-400/60 shadow-[0_0_38px_rgba(52,211,153,.16)]" : "border-white/[.1] hover:border-violet-400/40"} ${active && !voted ? "cursor-pointer hover:-translate-y-0.5 hover:shadow-glow" : "cursor-default"}`}
+                          className={`option-card relative flex min-h-[290px] flex-col overflow-hidden rounded-2xl border p-5 text-left sm:min-h-[330px] sm:p-6 ${isWinner ? "border-emerald-400/60 shadow-[0_0_38px_rgba(52,211,153,.16)]" : "border-white/[.1]"}`}
                         >
                           <div className="absolute right-4 top-4 text-[10px] font-bold tracking-[.2em] text-zinc-600">0{index + 1}</div>
                           {isWinner && <span className="absolute right-4 top-10 rounded-full border border-emerald-300/30 bg-emerald-400/10 px-2 py-1 text-[9px] font-black tracking-widest text-emerald-300">GANADORA</span>}
@@ -234,22 +236,33 @@ export default function PollDashboard() {
                           </div>
                           <h2 className="max-w-[16rem] text-[22px] font-bold leading-tight tracking-tight text-white sm:text-[26px]">{choice.title}</h2>
                           <p className="mt-3 max-w-[19rem] text-sm leading-relaxed text-zinc-400">{choice.description}</p>
-                          <div className="absolute inset-x-5 bottom-5 sm:inset-x-6 sm:bottom-6">
+                          <div className="mt-auto pt-6">
                             <div className="mb-2 flex items-center justify-between text-[11px]">
-                              <span className="flex items-center gap-1.5 text-zinc-500"><Users size={12} /> {count} {count === 1 ? "voto" : "votos"}</span>
+                              <span className="flex items-center gap-1.5 text-zinc-400"><Users size={12} /> {count} {count === 1 ? "voto" : "votos"}</span>
                               <span className="font-mono font-bold text-white">{active || totalVotes > 0 ? `${percentage}%` : "—"}</span>
                             </div>
                             <div className="h-1.5 overflow-hidden rounded-full bg-white/[.07]">
                               <motion.div className={`h-full rounded-full ${isWinner ? "bg-emerald-400" : option === "A" ? "bg-violet-500" : "bg-fuchsia-400"}`} initial={{ width: 0 }} animate={{ width: `${active || totalVotes > 0 ? percentage : 0}%` }} transition={{ duration: .7, ease: "easeOut" }} />
                             </div>
+                            <button
+                              type="button"
+                              disabled={!active || hasVoted || busy}
+                              onClick={() => {
+                                if (active && !hasVoted && !busy) setPendingVote({ pollId: poll.id, option });
+                              }}
+                              aria-label={`Votar por opción ${option}: ${choice.title}`}
+                              className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-violet-300/40 bg-violet-500 px-4 py-3 text-sm font-black tracking-wide text-white shadow-[0_0_24px_rgba(139,92,246,.2)] transition hover:border-violet-200 hover:bg-violet-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200 focus-visible:ring-offset-2 focus-visible:ring-offset-[#09090b] disabled:cursor-not-allowed disabled:border-white/[.08] disabled:bg-white/[.06] disabled:text-zinc-500 disabled:shadow-none"
+                            >
+                              {hasVoted ? <><Check size={16} /> VOTO REGISTRADO</> : active ? <><Vote size={16} /> ¡VOTAR POR OPCIÓN {option}!</> : "VOTACIÓN CERRADA"}
+                            </button>
                           </div>
-                        </motion.button>
+                        </motion.div>
                       );
                     }).flatMap((card, index) => index === 0 ? [card, <div key="versus" className="flex items-center justify-center sm:px-0"><span className="grid h-9 w-9 place-items-center rounded-full border border-white/[.09] bg-[#101014] text-[10px] font-black tracking-wider text-zinc-500">VS</span></div>] : [card])}
                   </div>
 
                   <div className="mt-4 flex min-h-8 flex-wrap items-center justify-between gap-2 px-1 text-xs">
-                    <span className="text-zinc-500">{(savedVote || voted) ? `Tu voto por la opción ${savedVote || voted} está contado.` : active ? "Elige un destino para el servidor." : poll.tie_break ? "Empate: el destino se decidió al azar." : poll.winner ? `La opción ${poll.winner} ganó la votación.` : "La votación ha terminado."}</span>
+                    <span className="text-zinc-400">{(savedVote || voted) ? `Tu voto por la opción ${savedVote || voted} está contado.` : active ? "Pulsa el botón de tu opción y confirma tu voto." : poll.tie_break ? "Empate: el destino se decidió al azar." : poll.winner ? `La opción ${poll.winner} ganó la votación.` : "La votación ha terminado."}</span>
                     <span className="flex items-center gap-1.5 text-zinc-500"><Users size={12} /> {totalVotes} votos</span>
                   </div>
                   {error && <p role="alert" className="mt-2 text-center text-xs text-red-300">{error}</p>}
@@ -309,6 +322,73 @@ export default function PollDashboard() {
           <span>Votos en vivo <span className="mx-1 text-zinc-800">·</span> Powered by Supabase</span>
         </footer>
       </div>
+
+      <AnimatePresence>
+        {pendingVote && pendingChoice && poll && (
+          <motion.div
+            key="vote-confirmation"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 grid place-items-center bg-black/75 p-4 backdrop-blur-sm"
+            onClick={(event) => {
+              if (event.target === event.currentTarget && !busy) setPendingVote(null);
+            }}
+          >
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="vote-confirmation-title"
+              initial={{ opacity: 0, y: 14, scale: .97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 8, scale: .98 }}
+              className="glass w-full max-w-md rounded-2xl border border-violet-300/25 p-5 shadow-[0_0_60px_rgba(139,92,246,.18)] sm:p-6"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <p className="text-[10px] font-bold tracking-[.18em] text-violet-300">CONFIRMACIÓN</p>
+                  <h2 id="vote-confirmation-title" className="mt-2 text-xl font-bold text-white">¿Confirmas tu voto?</h2>
+                </div>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => setPendingVote(null)}
+                  aria-label="Cancelar voto"
+                  className="rounded-lg p-2 text-zinc-400 transition hover:bg-white/[.07] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300 disabled:opacity-40"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+              <div className="mt-5 rounded-xl border border-violet-300/20 bg-violet-500/[.08] p-4">
+                <p className="text-[10px] font-bold tracking-widest text-violet-300">OPCIÓN {pendingVote.option}</p>
+                <p className="mt-2 text-lg font-bold text-white">{pendingChoice.title}</p>
+                <p className="mt-1 text-sm leading-relaxed text-zinc-400">{pendingChoice.description}</p>
+              </div>
+              <p className="mt-4 text-xs leading-relaxed text-zinc-400">Tu voto no se podrá cambiar después de confirmarlo.</p>
+              {!active && <p role="alert" className="mt-2 text-xs text-amber-300">El tiempo de votación terminó. Ya no se puede registrar el voto.</p>}
+              <div className="mt-5 grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => setPendingVote(null)}
+                  className="min-h-11 rounded-xl border border-white/10 px-4 py-2 text-sm font-semibold text-zinc-300 transition hover:bg-white/[.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300 disabled:opacity-40"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  disabled={!active || busy || hasVoted}
+                  onClick={() => void castVote(pendingVote.option)}
+                  className="min-h-11 rounded-xl border border-violet-300/40 bg-violet-500 px-4 py-2 text-sm font-black text-white transition hover:bg-violet-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200 disabled:cursor-not-allowed disabled:border-white/[.08] disabled:bg-white/[.06] disabled:text-zinc-500"
+                >
+                  {busy ? "Registrando..." : "Confirmar voto"}
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </main>
   );
 }
