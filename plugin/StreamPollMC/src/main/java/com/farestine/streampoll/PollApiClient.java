@@ -61,6 +61,17 @@ final class PollApiClient {
     request("/api/poll/stop", "POST", gson.toJson(requestBody), StopEnvelope.class, success, failure);
   }
 
+  void resetDashboard(Runnable success, Consumer<String> failure) {
+    request("/api/poll/reset", "POST", "{}", ResetEnvelope.class,
+        response -> {
+          if (response == null || !response.success) {
+            failure.accept("La API no confirmó el reinicio del panel.");
+          } else {
+            success.run();
+          }
+        }, failure);
+  }
+
   private <T> void request(String path, String method, String body, Class<T> responseType,
                            Consumer<T> success, Consumer<String> failure) {
     if (apiKey == null || apiKey.isBlank() || apiKey.equals("REEMPLAZA_CON_API_SECRET_KEY")) {
@@ -154,6 +165,10 @@ final class PollApiClient {
 
   static final class StopEnvelope {
     ApiPoll poll;
+  }
+
+  static final class ResetEnvelope {
+    boolean success;
   }
 
   static final class PollStatus {

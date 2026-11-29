@@ -8,6 +8,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -29,6 +31,10 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitTask;
 
 final class PollManager implements Listener {
+  private static final Pattern GIVE_COMMAND =
+      Pattern.compile("(?i)^(give\\s+\\S+\\s+\\S+\\s+)(\\d+)\\s*$");
+  private static final Pattern EFFECT_COMMAND =
+      Pattern.compile("(?i)^(effect\\s+give\\s+\\S+\\s+\\S+\\s+)(\\d+)(\\s+.*)?$");
   private final StreamPollPlugin plugin;
   private final PollApiClient apiClient;
   private final MiniMessage miniMessage = MiniMessage.miniMessage();
@@ -50,11 +56,11 @@ final class PollManager implements Listener {
   private void startPoll(CommandSender initiator, Player target, PollOption optionA, PollOption optionB,
                          boolean automatic) {
     if (startPending) {
-      if (!automatic) initiator.sendMessage("StreamPollMC: ya se está iniciando una encuesta.");
+      if (!automatic) plugin.sendMessage(initiator, "Ya se está iniciando una encuesta.", NamedTextColor.YELLOW);
       return;
     }
     startPending = true;
-    initiator.sendMessage("StreamPollMC: conectando con la encuesta web...");
+    if (!automatic) plugin.sendMessage(initiator, "Conectando con la página...", NamedTextColor.AQUA);
     apiClient.startPoll(optionA, optionB, plugin.getDurationSeconds(), target.getName(),
         poll -> runOnMainThread(() -> {
           startPending = false;
@@ -64,16 +70,16 @@ final class PollManager implements Listener {
             return;
           }
           if (!"active".equalsIgnoreCase(poll.status)) {
-            initiator.sendMessage("StreamPollMC: la API no creó una encuesta activa.");
+            plugin.sendMessage(initiator, "La página no creó una encuesta activa.", NamedTextColor.RED);
             return;
           }
           clearLocalPoll();
           beginLocalPoll(poll, target.getName(), optionA, optionB);
-          initiator.sendMessage("StreamPollMC: encuesta iniciada (ID " + poll.id + ").");
+          if (!automatic) plugin.sendMessage(initiator, "Encuesta iniciada (ID " + poll.id + ").", NamedTextColor.GREEN);
         }),
         error -> runOnMainThread(() -> {
           startPending = false;
-          initiator.sendMessage("StreamPollMC: no se pudo iniciar: " + error);
+          if (!automatic) plugin.sendMessage(initiator, "No se pudo iniciar: " + error, NamedTextColor.RED);
           plugin.getLogger().warning("No se pudo iniciar la encuesta: " + error);
         }));
   }
@@ -83,35 +89,46 @@ final class PollManager implements Listener {
     stopAutomaticPoll();
     ActivePoll poll = activePoll;
     if (poll == null) {
-      sender.sendMessage(wasAutomatic
-          ? "StreamPollMC: modo automático desactivado; no había una encuesta activa."
-          : "StreamPollMC: no hay una encuesta local activa.");
+      plugin.sendMessage(sender, wasAutomatic
+          ? "Modo automático desactivado; no había una encuesta activa."
+          : "No hay una encuesta activa.", NamedTextColor.YELLOW);
       return;
     }
-    sender.sendMessage("StreamPollMC: solicitando detener la encuesta...");
+    plugin.sendMessage(sender, "Deteniendo la encuesta...", NamedTextColor.AQUA);
     apiClient.stopPoll(poll.id,
         response -> runOnMainThread(() -> {
           if (activePoll != poll) return;
           clearLocalPoll();
-          sender.sendMessage("StreamPollMC: encuesta detenida.");
+          plugin.sendMessage(sender, "Encuesta detenida.", NamedTextColor.GREEN);
           broadcast(Component.text("La votación fue cancelada por un administrador.", NamedTextColor.GRAY));
         }),
         error -> runOnMainThread(() -> {
-          sender.sendMessage("StreamPollMC: no se pudo detener: " + error);
+          plugin.sendMessage(sender, "No se pudo detener: " + error, NamedTextColor.RED);
           plugin.getLogger().warning("No se pudo detener la encuesta " + poll.id + ": " + error);
+        }));
+  }
+
+  void clearDashboard(CommandSender sender) {
+    plugin.sendMessage(sender, "Reiniciando caos y limpiando historial...", NamedTextColor.AQUA);
+    apiClient.resetDashboard(
+        () -> runOnMainThread(() ->
+            plugin.sendMessage(sender, "Panel limpio: caos en 0 e historial borrado.", NamedTextColor.GREEN)),
+        error -> runOnMainThread(() -> {
+          plugin.sendMessage(sender, "No se pudo limpiar el panel: " + error, NamedTextColor.RED);
+          plugin.getLogger().warning("No se pudo limpiar el panel web: " + error);
         }));
   }
 
   void startAutoPoll(CommandSender sender, boolean notify) {
     if (automaticPollEnabled) {
-      if (notify) sender.sendMessage("StreamPollMC: el modo automático ya está activo.");
+      if (notify) plugin.sendMessage(sender, "El modo automático ya está activo.", NamedTextColor.YELLOW);
       return;
     }
     automaticPollEnabled = true;
     scheduleAutomaticPoll();
     if (notify) {
-      sender.sendMessage("StreamPollMC: modo automático activado; habrá una encuesta cada "
-          + plugin.getAutoPollIntervalMinutes() + " minutos.");
+      plugin.sendMessage(sender, "Modo automático activado; habrá una encuesta cada "
+          + plugin.getAutoPollIntervalMinutes() + " minutos.", NamedTextColor.GREEN);
     }
   }
 
@@ -258,9 +275,7 @@ final class PollManager implements Listener {
     }
 
     clearLocalPoll();
-    String resultTitle = poll.doubleEvent
-        ? poll.optionA.title() + " + " + poll.optionB.title()
-        : winner.title();
+    String resultTitle = poll.doubleEvent ? winner.title() + " x2" : winner.title();
     Component title = Component.text(resultTitle, NamedTextColor.WHITE).decorate(TextDecoration.BOLD);
     Component subtitle = Component.text(
         poll.doubleEvent ? "¡EVENTO DOBLE!" : "Ganó la opción " + result.winner + (result.tieBreak ? " · desempate" : ""),
@@ -269,9 +284,7 @@ final class PollManager implements Listener {
     Title.Times times = Title.Times.times(Duration.ofMillis(250), Duration.ofSeconds(4), Duration.ofMillis(750));
     for (Player player : Bukkit.getOnlinePlayers()) player.showTitle(Title.title(title, subtitle, times));
 
-    boolean punishment = poll.doubleEvent
-        ? poll.optionA.outcome() == PollOption.Outcome.PUNISHMENT || poll.optionB.outcome() == PollOption.Outcome.PUNISHMENT
-        : winner.outcome() == PollOption.Outcome.PUNISHMENT;
+    boolean punishment = winner.outcome() == PollOption.Outcome.PUNISHMENT;
     playSound(punishment ? Sound.ENTITY_WITHER_SPAWN : Sound.UI_TOAST_CHALLENGE_COMPLETE);
 
     Player target = Bukkit.getPlayerExact(poll.targetPlayer);
@@ -280,24 +293,48 @@ final class PollManager implements Listener {
       broadcast(Component.text("El objetivo se desconectó; no se aplicaron los efectos.", NamedTextColor.RED));
       return;
     }
-    if (poll.doubleEvent) {
-      runCommands(target, poll.optionA);
-      runCommands(target, poll.optionB);
-    } else {
-      runCommands(target, winner);
-    }
+    runCommands(target, winner, poll.doubleEvent);
     broadcast(Component.text("Resultado: " + resultTitle + " → " + target.getName(), NamedTextColor.GREEN)
         .decoration(TextDecoration.ITALIC, false));
   }
 
-  private void runCommands(Player target, PollOption option) {
+  private void runCommands(Player target, PollOption option, boolean doubleIntensity) {
     for (String configuredCommand : option.commands()) {
       String command = replacePlaceholders(configuredCommand, target);
       if (command.regionMatches(true, 0, "streampoll:", 0, "streampoll:".length())) {
         runBuiltInAction(command.substring("streampoll:".length()).toLowerCase(Locale.ROOT), target, option.id());
-      } else if (!Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command)) {
-        plugin.getLogger().warning("El comando de la opción '" + option.id() + "' no se pudo ejecutar: " + command);
+      } else if (doubleIntensity) {
+        String scaledCommand = scaleDoubleCommand(command);
+        if (scaledCommand != null) {
+          dispatchCommand(scaledCommand, option.id());
+        } else {
+          dispatchCommand(command, option.id());
+          dispatchCommand(command, option.id());
+        }
+      } else {
+        dispatchCommand(command, option.id());
       }
+    }
+  }
+
+  static String scaleDoubleCommand(String command) {
+    Matcher giveMatcher = GIVE_COMMAND.matcher(command);
+    Matcher effectMatcher = EFFECT_COMMAND.matcher(command);
+    Matcher matcher = giveMatcher.matches() ? giveMatcher : effectMatcher.matches() ? effectMatcher : null;
+    if (matcher == null) return null;
+
+    try {
+      int value = Integer.parseInt(matcher.group(2));
+      String suffix = matcher.groupCount() >= 3 && matcher.group(3) != null ? matcher.group(3) : "";
+      return matcher.group(1) + (value > Integer.MAX_VALUE / 2 ? Integer.MAX_VALUE : value * 2) + suffix;
+    } catch (NumberFormatException exception) {
+      return null;
+    }
+  }
+
+  private void dispatchCommand(String command, String optionId) {
+    if (!Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command)) {
+      plugin.getLogger().warning("El comando de la opción '" + optionId + "' no se pudo ejecutar: " + command);
     }
   }
 
@@ -318,7 +355,7 @@ final class PollManager implements Listener {
         List<ItemStack> shuffled = new ArrayList<>(Arrays.asList(contents));
         Collections.shuffle(shuffled);
         target.getInventory().setStorageContents(shuffled.toArray(ItemStack[]::new));
-        target.sendMessage(Component.text("Tu inventario cambió de lugar.", NamedTextColor.LIGHT_PURPLE));
+        plugin.sendMessage(target, "Tu inventario cambió de lugar.", NamedTextColor.LIGHT_PURPLE);
       }
       case "drop_main_hand" -> {
         ItemStack heldItem = target.getInventory().getItemInMainHand();
@@ -357,8 +394,9 @@ final class PollManager implements Listener {
   }
 
   private void broadcast(Component message) {
-    for (Player player : Bukkit.getOnlinePlayers()) player.sendMessage(message);
-    Bukkit.getConsoleSender().sendMessage(message);
+    Component brandedMessage = plugin.prefixMessage(message);
+    for (Player player : Bukkit.getOnlinePlayers()) player.sendMessage(brandedMessage);
+    Bukkit.getConsoleSender().sendMessage(brandedMessage);
   }
 
   private void playSound(Sound sound) {

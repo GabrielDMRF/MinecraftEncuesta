@@ -15,7 +15,7 @@ effects:
   drop-pickup-delay-seconds: 5
 
 messages:
-  prefix: "<gradient:#7dd3fc:#a7f3d0><bold>STREAM POLL</bold></gradient> <dark_gray>»</dark_gray> "
+  prefix: "<gradient:#8b5cf6:#e879f9><bold>STREAM POLL</bold></gradient> <dark_gray>»</dark_gray> "
 
 options:
   charged_creepers:
@@ -243,3 +243,117 @@ options:
       - 'execute at %player% run summon minecraft:silverfish ~2 ~ ~'
       - 'execute at %player% run summon minecraft:silverfish ~-2 ~ ~'
       - 'execute at %player% run summon minecraft:silverfish ~ ~ ~2'
+
+  jump_boost:
+    title: "Modo acróbata"
+    description: "Combina velocidad, salto alto y caída lenta durante el desafío."
+    category: BUFF
+    difficulty: "Ayuda"
+    outcome: HELP
+    commands:
+      - 'effect give %player% minecraft:speed 20 1 true'
+      - 'effect give %player% minecraft:jump_boost 15 2 true'
+      - 'effect give %player% minecraft:slow_falling 10 0 true'
+
+  water_breathing:
+    title: "Bendición del océano"
+    description: "Respira y nada rápido bajo el agua con el poder del conducto."
+    category: BUFF
+    difficulty: "Ayuda"
+    outcome: HELP
+    commands:
+      - 'effect give %player% minecraft:water_breathing 30 0 true'
+      - 'effect give %player% minecraft:dolphins_grace 20 0 true'
+      - 'effect give %player% minecraft:conduit_power 15 0 true'
+
+  night_vision:
+    title: "Cazador nocturno"
+    description: "Visión nocturna, velocidad y salto mejorado para escapar."
+    category: BUFF
+    difficulty: "Ayuda"
+    outcome: HELP
+    commands:
+      - 'effect give %player% minecraft:night_vision 30 0 true'
+      - 'effect give %player% minecraft:speed 20 1 true'
+      - 'effect give %player% minecraft:jump_boost 15 1 true'
+
+  cooked_beef:
+    title: "Kit de supervivencia"
+    description: "Comida, zanahorias doradas y una breve recuperación de hambre."
+    category: BUFF
+    difficulty: "Ayuda"
+    outcome: HELP
+    commands:
+      - 'give %player% minecraft:cooked_beef 12'
+      - 'give %player% minecraft:golden_carrot 4'
+      - 'effect give %player% minecraft:saturation 2 0 true'
+
+  iron_ingots:
+    title: "Equipo de emergencia"
+    description: "Recibe hierro, espada y escudo con resistencia temporal."
+    category: BUFF
+    difficulty: "Ayuda"
+    outcome: HELP
+    commands:
+      - 'give %player% minecraft:iron_ingot 8'
+      - 'give %player% minecraft:iron_sword 1'
+      - 'give %player% minecraft:shield 1'
+      - 'effect give %player% minecraft:resistance 8 0 true'
+
+  weakness:
+    title: "Maldición del cansancio"
+    description: "Debilidad, lentitud y fatiga minera durante quince segundos."
+    category: TROLL
+    difficulty: "Caos leve"
+    outcome: PUNISHMENT
+    commands:
+      - 'effect give %player% minecraft:weakness 15 1 true'
+      - 'effect give %player% minecraft:slowness 15 1 true'
+      - 'effect give %player% minecraft:mining_fatigue 15 1 true'
+
+  poison:
+    title: "Intoxicación"
+    description: "Veneno, hambre y náusea: encuentra comida y aguanta el efecto."
+    category: CHAOS
+    difficulty: "Peligro moderado"
+    outcome: PUNISHMENT
+    commands:
+      - 'effect give %player% minecraft:poison 6 0 true'
+      - 'effect give %player% minecraft:hunger 15 1 true'
+      - 'effect give %player% minecraft:nausea 10 0 true'
+
+  darkness:
+    title: "Ceguera en cadena"
+    description: "Oscuridad, ceguera y lentitud durante una escapada peligrosa."
+    category: CHAOS
+    difficulty: "Peligro moderado"
+    outcome: PUNISHMENT
+    commands:
+      - 'effect give %player% minecraft:darkness 8 0 true'
+      - 'effect give %player% minecraft:blindness 5 0 true'
+      - 'effect give %player% minecraft:slowness 10 1 true'
+
+  spider_ambush:
+    title: "Telaraña viviente"
+    description: "Aparecen arañas mientras el jugador queda lento y debilitado."
+    category: MOB
+    difficulty: "Peligro moderado"
+    outcome: PUNISHMENT
+    commands:
+      - 'execute at %player% run summon minecraft:spider ~2 ~ ~'
+      - 'execute at %player% run summon minecraft:spider ~-2 ~ ~'
+      - 'execute at %player% run summon minecraft:spider ~ ~ ~2'
+      - 'effect give %player% minecraft:slowness 8 1 true'
+      - 'effect give %player% minecraft:weakness 8 0 true'
+
+  skeleton_ambush:
+    title: "Campo de tiro"
+    description: "Dos esqueletos aparecen y el jugador sufre lentitud al escapar."
+    category: MOB
+    difficulty: "Peligro extremo"
+    outcome: PUNISHMENT
+    commands:
+      - 'execute at %player% run summon minecraft:skeleton ~2 ~ ~'
+      - 'execute at %player% run summon minecraft:skeleton ~-2 ~ ~'
+      - 'effect give %player% minecraft:slowness 10 0 true'
+      - 'effect give %player% minecraft:weakness 10 0 true'

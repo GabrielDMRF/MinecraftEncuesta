@@ -10,8 +10,8 @@ commands:
     usage: /start [player|category:<category>] | /start <optionA> <optionB> [player]
     permission: streampoll.admin
   streampoll:
-    description: Starts automatic polls, stops polls, or reloads StreamPollMC.
-    usage: /streampoll <start|stop|reload>
+    description: Starts/stops polls, clears the dashboard, or reloads StreamPollMC.
+    usage: /streampoll <start|stop|reload|clear>
     permission: streampoll.admin
 permissions:
   streampoll.admin:

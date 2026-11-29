@@ -1,6 +1,7 @@
 package com.farestine.streampoll;
 
 import java.util.List;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabExecutor;
@@ -18,22 +19,23 @@ final class StreamPollCommand implements TabExecutor {
   public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label,
                            @NotNull String[] args) {
     if (!sender.hasPermission("streampoll.admin")) {
-      sender.sendMessage("No tienes permiso para usar este comando.");
+      plugin.sendMessage(sender, "No tienes permiso para usar este comando.", NamedTextColor.RED);
       return true;
     }
     if (args.length != 1) {
-      sender.sendMessage("Uso: /streampoll <start|stop|reload>");
+      plugin.sendMessage(sender, "Uso: /streampoll <start|stop|reload|clear>");
       return true;
     }
     switch (args[0].toLowerCase()) {
       case "reload" -> {
         plugin.reloadSettings();
         plugin.getPollManager().refreshAutomaticSchedule();
-        sender.sendMessage("StreamPollMC: configuración recargada. Opciones válidas: " + plugin.getOptions().size());
+        plugin.sendMessage(sender, "Configuración recargada. Opciones válidas: " + plugin.getOptions().size(), NamedTextColor.GREEN);
       }
       case "start" -> plugin.getPollManager().startAutoPoll(sender, true);
       case "stop" -> plugin.getPollManager().stopPoll(sender);
-      default -> sender.sendMessage("Uso: /streampoll <start|stop|reload>");
+      case "clear" -> plugin.getPollManager().clearDashboard(sender);
+      default -> plugin.sendMessage(sender, "Uso: /streampoll <start|stop|reload|clear>");
     }
     return true;
   }
@@ -42,7 +44,7 @@ final class StreamPollCommand implements TabExecutor {
   public @Nullable List<String> onTabComplete(@NotNull CommandSender sender, @NotNull Command command,
                                                @NotNull String alias, @NotNull String[] args) {
     if (args.length != 1) return List.of();
-    return List.of("start", "stop", "reload").stream()
+    return List.of("start", "stop", "reload", "clear").stream()
         .filter(value -> value.startsWith(args[0].toLowerCase()))
         .toList();
   }

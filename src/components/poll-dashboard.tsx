@@ -102,7 +102,6 @@ function EventHistory({ events }: { events: EventRecord[] }) {
 export default function PollDashboard() {
   const { poll, chaos, history, connected, refresh } = usePollStatus();
   const [now, setNow] = useState(0);
-  const [voted, setVoted] = useState<string | null>(null);
   const [pendingVote, setPendingVote] = useState<{ pollId: string; option: "A" | "B" } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -116,7 +115,7 @@ export default function PollDashboard() {
   const remaining = poll && now ? Math.ceil((new Date(poll.ends_at).getTime() - now) / 1000) : 0;
   const active = poll?.status === "active" && remaining > 0;
   const winnerPulse = poll?.status === "completed" && poll.tie_break;
-  const hasVoted = Boolean(savedVote || voted);
+  const hasVoted = Boolean(savedVote);
   const pendingChoice = pendingVote && poll && pendingVote.pollId === poll.id
     ? pendingVote.option === "A" ? poll.option_a : poll.option_b
     : null;
@@ -142,7 +141,6 @@ export default function PollDashboard() {
       if (!response.ok) throw new Error(result.error || "No se pudo registrar el voto");
       localStorage.setItem(`mc-vote-${poll.id}`, option);
       window.dispatchEvent(new Event("mc-vote-updated"));
-      setVoted(option);
       setPendingVote(null);
       await refresh();
     } catch (voteError) {
@@ -262,7 +260,7 @@ export default function PollDashboard() {
                   </div>
 
                   <div className="mt-4 flex min-h-8 flex-wrap items-center justify-between gap-2 px-1 text-xs">
-                    <span className="text-zinc-400">{(savedVote || voted) ? `Tu voto por la opción ${savedVote || voted} está contado.` : active ? "Pulsa el botón de tu opción y confirma tu voto." : poll.tie_break ? "Empate: el destino se decidió al azar." : poll.winner ? `La opción ${poll.winner} ganó la votación.` : "La votación ha terminado."}</span>
+                    <span className="text-zinc-400">{savedVote ? `Tu voto por la opción ${savedVote} está contado.` : active ? "Pulsa el botón de tu opción y confirma tu voto." : poll.tie_break ? "Empate: el destino se decidió al azar." : poll.winner ? `La opción ${poll.winner} ganó la votación.` : "La votación ha terminado."}</span>
                     <span className="flex items-center gap-1.5 text-zinc-500"><Users size={12} /> {totalVotes} votos</span>
                   </div>
                   {error && <p role="alert" className="mt-2 text-center text-xs text-red-300">{error}</p>}

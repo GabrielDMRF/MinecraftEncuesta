@@ -72,6 +72,7 @@ export type Database = {
         Returns: Database["public"]["Tables"]["votes"]["Row"];
       };
       resolve_poll: { Args: { p_poll_id: string }; Returns: PollRow };
+      reset_poll_dashboard: { Args: Record<string, never>; Returns: boolean };
     };
     Enums: { poll_status: "active" | "completed" | "closed"; poll_option_key: "A" | "B" };
     CompositeTypes: Record<string, never>;

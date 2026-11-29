@@ -5,11 +5,21 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
+import net.kyori.adventure.text.minimessage.MiniMessage;
+import org.bukkit.command.CommandSender;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.plugin.java.JavaPlugin;
 
 public final class StreamPollPlugin extends JavaPlugin {
+  private static final String CHAT_PREFIX =
+      "<gradient:#8b5cf6:#e879f9><bold>STREAM POLL</bold></gradient> <dark_gray>»</dark_gray> ";
+  private static final String LEGACY_CHAT_PREFIX =
+      "<gradient:#7dd3fc:#a7f3d0><bold>STREAM POLL</bold></gradient> <dark_gray>»</dark_gray> ";
+  private final MiniMessage miniMessage = MiniMessage.miniMessage();
   private List<PollOption> options = List.of();
   private String apiBaseUrl;
   private String websiteUrl;
@@ -25,6 +35,11 @@ public final class StreamPollPlugin extends JavaPlugin {
   @Override
   public void onEnable() {
     saveDefaultConfig();
+    getConfig().options().copyDefaults(true);
+    if (LEGACY_CHAT_PREFIX.equals(getConfig().getString("messages.prefix"))) {
+      getConfig().set("messages.prefix", CHAT_PREFIX);
+    }
+    saveConfig();
     reloadSettings();
     apiClient = new PollApiClient(this, apiBaseUrl, apiKey);
     pollManager = new PollManager(this, apiClient);
@@ -160,5 +175,25 @@ public final class StreamPollPlugin extends JavaPlugin {
 
   public PollManager getPollManager() {
     return pollManager;
+  }
+
+  public void sendMessage(CommandSender recipient, String message) {
+    sendMessage(recipient, message, NamedTextColor.GRAY);
+  }
+
+  public void sendMessage(CommandSender recipient, String message, NamedTextColor color) {
+    recipient.sendMessage(prefixMessage(Component.text(message, color)));
+  }
+
+  public Component prefixMessage(Component message) {
+    String prefix = getConfig().getString(
+        "messages.prefix",
+        CHAT_PREFIX
+    );
+    return Component.text()
+        .append(miniMessage.deserialize(prefix))
+        .append(message)
+        .decoration(TextDecoration.ITALIC, false)
+        .build();
   }
 }

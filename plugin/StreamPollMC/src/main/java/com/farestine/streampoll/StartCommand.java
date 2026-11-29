@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ThreadLocalRandom;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
@@ -23,11 +24,11 @@ final class StartCommand implements TabExecutor {
   public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label,
                            @NotNull String[] args) {
     if (!sender.hasPermission("streampoll.admin")) {
-      sender.sendMessage("No tienes permiso para usar este comando.");
+      plugin.sendMessage(sender, "No tienes permiso para usar este comando.", NamedTextColor.RED);
       return true;
     }
     if (plugin.getOptions().size() < 2) {
-      sender.sendMessage("StreamPollMC necesita al menos dos opciones válidas en config.yml.");
+      plugin.sendMessage(sender, "Configura al menos dos opciones válidas en config.yml.", NamedTextColor.RED);
       return true;
     }
 
@@ -36,7 +37,7 @@ final class StartCommand implements TabExecutor {
     }
     if (args.length > 0 && args[0].equalsIgnoreCase("category")) {
       if (args.length < 2) {
-        sender.sendMessage("Uso: /start category:<CHAOS|BUFF|TROLL|MOB> [jugador]");
+        plugin.sendMessage(sender, "Uso: /start category:<CHAOS|BUFF|TROLL|MOB> [jugador]");
         return true;
       }
       return startRandom(sender, args, args[1], 2);
@@ -51,11 +52,11 @@ final class StartCommand implements TabExecutor {
       PollOption optionA = findOption(args[0]);
       PollOption optionB = findOption(args[1]);
       if (optionA == null || optionB == null) {
-        sender.sendMessage("Opción desconocida. Usa /start para ver opciones al autocompletar.");
+        plugin.sendMessage(sender, "Opción desconocida. Usa /start para ver opciones al autocompletar.", NamedTextColor.RED);
         return true;
       }
       if (optionA.id().equalsIgnoreCase(optionB.id())) {
-        sender.sendMessage("El duelo necesita dos opciones distintas.");
+        plugin.sendMessage(sender, "El duelo necesita dos opciones distintas.", NamedTextColor.RED);
         return true;
       }
       Player target = resolveTarget(sender, args.length == 3 ? args[2] : null);
@@ -64,7 +65,7 @@ final class StartCommand implements TabExecutor {
       return true;
     }
 
-    sender.sendMessage("Uso: /start [jugador] | /start category:<categoría> [jugador] | /start <idA> <idB> [jugador]");
+    plugin.sendMessage(sender, "Uso: /start [jugador] | /start category:<categoría> [jugador] | /start <idA> <idB> [jugador]");
     return true;
   }
 
@@ -75,13 +76,13 @@ final class StartCommand implements TabExecutor {
       try {
         category = PollOption.Category.valueOf(categoryName.toUpperCase(Locale.ROOT));
       } catch (IllegalArgumentException exception) {
-        sender.sendMessage("Categoría inválida. Usa CHAOS, BUFF, TROLL o MOB.");
+        plugin.sendMessage(sender, "Categoría inválida. Usa CHAOS, BUFF, TROLL o MOB.", NamedTextColor.RED);
         return true;
       }
       candidates = candidates.stream().filter(option -> option.category() == category).toList();
     }
     if (candidates.size() < 2) {
-      sender.sendMessage("Esa categoría necesita al menos dos opciones configuradas.");
+      plugin.sendMessage(sender, "Esa categoría necesita al menos dos opciones configuradas.", NamedTextColor.RED);
       return true;
     }
 
@@ -98,11 +99,11 @@ final class StartCommand implements TabExecutor {
   private Player resolveTarget(CommandSender sender, String requestedName) {
     if (requestedName != null && !requestedName.isBlank()) {
       Player target = Bukkit.getPlayerExact(requestedName);
-      if (target == null) sender.sendMessage("El jugador '" + requestedName + "' debe estar conectado.");
+      if (target == null) plugin.sendMessage(sender, "El jugador '" + requestedName + "' debe estar conectado.", NamedTextColor.RED);
       return target;
     }
     if (sender instanceof Player player) return player;
-    sender.sendMessage("Desde consola, especifica un jugador conectado.");
+    plugin.sendMessage(sender, "Desde consola, especifica un jugador conectado.", NamedTextColor.RED);
     return null;
   }
 
